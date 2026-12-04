@@ -62,7 +62,7 @@ Same PCA-50 input and settings (perplexity 15, `init='random'`, learning rate 20
 | sklearn Barnes-Hut | 1.2 | 0.933 | 0.969 | 0.848 |
 
 ![KL divergence during the fit: CustomTSNE, sklearn exact and Barnes-Hut](assets/kl_curves_ours_vs_sklearn.png)
-*Both exact runs start from the same map. Once the true P takes over at update 250, the KL falls steeply and levels off; the two exact curves end close together, at 0.912 (CustomTSNE) and 0.908 (sklearn exact), a final gap of 0.004, of the order of the 0.005 standard deviation of my final KL over seeds. The Barnes-Hut curve is an approximate KL under a sparse P, shown for its shape only.*
+*Both exact runs start from the same map. Once the true P takes over at update 250, the KL falls steeply and levels off; the two exact curves end close together, at 0.912 (CustomTSNE) and 0.908 (sklearn exact), a final gap of 0.004, of the order of the 0.005 standard deviation of CustomTSNE's final KL over seeds. The Barnes-Hut curve is an approximate KL under a sparse P, shown for its shape only.*
 
 Over seeds 42 to 44, my maps keep the lower KL under the common P (0.906 ± 0.005 against 0.924 ± 0.008 for Barnes-Hut). The notebook also runs a lockstep check against sklearn's private optimiser, and measures time per iteration against N:
 
