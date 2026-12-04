@@ -32,7 +32,12 @@ The algorithm at a glance, the design choices, and the derivation from SNE throu
 - **Precision.** float64 by default: at a converged map, float32 changed the gradient by a relative error of 3.1e-02, above the threshold of 1e-3 fixed in advance.
 
 ### 3. Data and demonstration on MNIST
-1,000 training and 1,000 test digits (stratified, disjoint), pixels scaled to [0, 1], PCA to 50 components (83.5% of the variance). A 10-NN classifier reaches 0.862 accuracy in PCA-50 but 0.357 on the first two principal components: the neighbourhood structure is there, but a linear 2-D view does not show it. The perplexity is checked with a label-free score fixed in advance, AUC_log(R_NX) (Lee et al., 2015):
+1,000 training and 1,000 test digits (stratified, disjoint), pixels scaled to [0, 1], PCA to 50 components (83.5% of the variance). A 10-NN classifier reaches 0.862 accuracy in PCA-50 but 0.357 on the first two principal components: the neighbourhood structure is there, but a linear 2-D view does not show it.
+
+![First two principal components of the 1,000 training digits](assets/pca_first_two_components_baseline.png)
+*The linear baseline that t-SNE improves on: the first two principal components hold 16.8% of the variance, and only 1 and part of 0 stand apart; a 10-NN classifier on these two coordinates reaches 0.357 accuracy.*
+
+The perplexity is checked with a label-free score fixed in advance, AUC_log(R_NX) (Lee et al., 2015):
 
 | perplexity | runs | AUC_log R_NX | T(10) | 10-NN acc. |
 |---|---|---|---|---|
@@ -42,6 +47,9 @@ The algorithm at a glance, the design choices, and the derivation from SNE throu
 | 50 | 1 | 0.464 | 0.964 | 0.842 |
 
 *Mean (standard deviation over seeds) where a perplexity has several runs.* The planned default of 30 trails 15 by 0.030, or 4.1 pooled seed standard deviations, so the notebook uses 15 throughout.
+
+![Perplexity check: maps at perplexity 5, 15, 30 and 50, R_NX curves and the check](assets/perplexity_check_maps_and_rnx.png)
+*Top: one map per perplexity (seed 42); 5 breaks every digit into small islands, 50 compacts the map until neighbouring digits touch. Bottom: R_NX(k) at every neighbourhood size, and the check: 15 has the best mean AUC_log(R_NX), and 30 is 4.1 seed standard deviations below it, beyond the limit of 1.*
 
 ### 4. Comparison with scikit-learn
 Same PCA-50 input and settings (perplexity 15, `init='random'`, learning rate 200, 1,000 iterations, early exaggeration 12), seed 42:
@@ -53,7 +61,10 @@ Same PCA-50 input and settings (perplexity 15, `init='random'`, learning rate 20
 | sklearn exact | 5.2 | 0.908 | 0.968 | 0.858 |
 | sklearn Barnes-Hut | 1.2 | 0.933 | 0.969 | 0.848 |
 
-Over seeds 42 to 44, our maps keep the lower KL under the common P (0.906 ± 0.005 against 0.924 ± 0.008 for Barnes-Hut). The notebook also compares KL curves, runs a lockstep check against sklearn's private optimiser, and measures time per iteration against N:
+![KL divergence during the fit: ours, sklearn exact and Barnes-Hut](assets/kl_curves_ours_vs_sklearn.png)
+*Both exact runs start from the same map. Once the true P takes over at update 250, the KL falls steeply and levels off; the two exact curves end close together, at 0.912 (ours) and 0.908 (sklearn exact), a final gap of 0.004, of the order of the 0.005 standard deviation of our final KL over seeds. The Barnes-Hut curve is an approximate KL under a sparse P, shown for its shape only.*
+
+Over seeds 42 to 44, our maps keep the lower KL under the common P (0.906 ± 0.005 against 0.924 ± 0.008 for Barnes-Hut). The notebook also runs a lockstep check against sklearn's private optimiser, and measures time per iteration against N:
 
 ![Time per gradient iteration against N](assets/runtime_per_iteration_vs_n.png)
 *Time per gradient iteration on our laptop: ours grows roughly like N^2, Barnes-Hut much more slowly; sklearn's exact method was timed at N = 1,000 only.*
@@ -76,8 +87,14 @@ The measure is out-of-sample neighbourhood preservation NP@k: the share of a new
 
 In a self-consistency check, 300 training points are re-embedded. Duplicates of points still in the reference return to a median of 0.157 neighbour gaps from their fitted positions. Points removed from the reference land within one neighbour gap for a share of 0.683, and within five for 0.927.
 
+![Self-consistency: distance of re-embedded training points from their fitted positions](assets/self_consistency_reembedded_probes.png)
+*Re-embedded training points: (a) duplicates return to within a fraction of a neighbour gap (median 0.157 gaps); (b) held-out probes end closer to their fitted positions after descent (median 0.605 gaps) than from either start (nearest neighbour 1.206, weighted mean 4.373).*
+
 ![1,000 test digits placed into the fixed training map](assets/out_of_sample_test_digits_in_fixed_map.png)
 *The 1,000 test digits (stars) placed into the fixed map of the 1,000 training digits, coloured by their true digit.*
+
+![The 16 most confidently misplaced test digits](assets/misplaced_test_digits_gallery.png)
+*The 16 most confidently misplaced test digits (true → placed digit). Of the 136 test digits the map misplaces, 73 are also misclassified by a 10-NN classifier in the 50-dimensional input; the most frequent confusion is 4 → 9 (18 digits). The thumbnails document what these errors look like; they do not explain them.*
 
 ## Trade-offs and limitations
 
