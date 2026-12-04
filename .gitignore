@@ -1,0 +1,10 @@
+# local data and originals: never committed
+data/
+original/
+/tSNE.ipynb
+
+# environment and caches
+.venv/
+.ipynb_checkpoints/
+__pycache__/
+.DS_Store
